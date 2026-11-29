@@ -377,4 +377,13 @@ async function init(): Promise<void> {
   document.body.appendChild(document.createElement('ll-radio'))
 }
 
-init()
+function showBootError(): void {
+  const app = document.getElementById('app')
+  if (!app || app.querySelector('.fmn-content')) return
+  app.innerHTML = '<div style="font-family:monospace;color:#666;display:flex;align-items:center;justify-content:center;height:100vh;text-align:center;padding:24px;">elijah pushed a bug to prod #vibez<br><small style="color:#444;">try clearing site data or refreshing</small></div>'
+}
+
+init().catch((err: unknown) => {
+  console.error(err)
+  showBootError()
+})

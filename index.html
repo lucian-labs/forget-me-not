@@ -14,7 +14,32 @@
   <link rel="apple-touch-icon" href="/icon-192.png" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>Forget Me Not</title>
+  <title>Forget Me Not — recurring reminders that reset when you do the thing</title>
+  <link rel="canonical" href="https://tasks.lucianlabs.ca/" />
+  <link rel="alternate" type="text/plain" href="/llms.txt" title="llms.txt" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Lucian Labs" />
+  <meta property="og:title" content="Forget Me Not" />
+  <meta property="og:description" content="Never forget your laundry again. Task management PWA with recurring reminders." />
+  <meta property="og:url" content="https://tasks.lucianlabs.ca/" />
+  <meta property="og:image" content="https://tasks.lucianlabs.ca/icon-512.png" />
+  <meta name="twitter:card" content="summary" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "Forget Me Not",
+    "url": "https://tasks.lucianlabs.ca/",
+    "description": "A recurring-task tracker that lives entirely in your browser. Tasks have a cadence, build urgency as they come due, and reset when you check them off. No account, no server.",
+    "applicationCategory": "ProductivityApplication",
+    "operatingSystem": "Any (web browser)",
+    "browserRequirements": "Requires JavaScript",
+    "image": "https://tasks.lucianlabs.ca/icon-512.png",
+    "isAccessibleForFree": true,
+    "codeRepository": "https://github.com/lucian-labs/forget-me-not",
+    "creator": { "@type": "Organization", "name": "Lucian Labs", "url": "https://lucianlabs.ca" }
+  }
+  </script>
   <script async src="https://www.googletagmanager.com/gtag/js?id=G-HJPFEY11D7"></script>
   <script>
     window.dataLayer = window.dataLayer || [];
@@ -24,7 +49,22 @@
   </script>
 </head>
 <body>
-  <div id="app"><div style="font-family:monospace;color:#666;display:flex;align-items:center;justify-content:center;height:100vh;text-align:center;padding:24px;">elijah pushed a bug to prod #vibez<br><small style="color:#444;">try clearing site data or refreshing</small></div></div>
+  <div id="app">
+    <main class="fmn-intro" style="font-family:monospace;color:#888;max-width:36em;margin:0 auto;padding:24px;line-height:1.5;">
+      <h1 style="font-size:1.2em;color:#ccc;">Forget Me Not</h1>
+      <p>Recurring reminders that reset when you do the thing.</p>
+      <p>A to-do list assumes things get finished. Forget Me Not is for the things that come back —
+      laundry, water, stretching, dishes. Each reminder fills up over time, and when you mark it
+      done its timer starts again.</p>
+      <p>No sign-up. Your reminders stay on your device. It is an installable web app that works
+      offline.</p>
+      <p><a href="/support.html">Support</a> · <a href="/privacy.html">Privacy</a> ·
+      <a href="/llms.txt">llms.txt</a> (for AI agents) ·
+      <a href="https://github.com/lucian-labs/forget-me-not">Source code</a> ·
+      Made by <a href="https://lucianlabs.ca">Lucian Labs</a></p>
+      <noscript><p>Forget Me Not needs JavaScript to run.</p></noscript>
+    </main>
+  </div>
   <script type="module" src="/src/app.ts"></script>
     <!-- the Lucian Labs widget dock, served from lucianlabs.ca -->
     <script defer src="https://lucianlabs.ca/v2/ll-dock.js?v=2"></script>

@@ -49,7 +49,11 @@ final class SynthEngine {
     }
 
     private func start() -> Bool {
-        if started { return true }
+        if started {
+            // Recording a voice note reroutes audio, which stops the engine. Pick it back up.
+            if !engine.isRunning { try? engine.start() }
+            return true
+        }
         // .playback + mixWithOthers: audible without pausing the user's music.
         try? AVAudioSession.sharedInstance().setCategory(.playback, options: [.mixWithOthers])
         try? AVAudioSession.sharedInstance().setActive(true)

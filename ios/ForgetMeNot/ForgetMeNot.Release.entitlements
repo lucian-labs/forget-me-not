@@ -10,7 +10,15 @@
 	<key>com.apple.developer.icloud-services</key>
 	<array>
 		<string>CloudKit</string>
+		<string>CloudDocuments</string>
 	</array>
+	<!-- Voice journal: clips + notes live in iCloud Drive, and the Mac build needs the mic. -->
+	<key>com.apple.developer.ubiquity-container-identifiers</key>
+	<array>
+		<string>iCloud.com.lucianlabs.forgetmenot</string>
+	</array>
+	<key>com.apple.security.device.audio-input</key>
+	<true/>
 	<key>com.apple.developer.ubiquity-kvstore-identifier</key>
 	<string>$(TeamIdentifierPrefix)$(CFBundleIdentifier)</string>
 	<!-- Production APNs — required for App Store / TestFlight CloudKit push. -->

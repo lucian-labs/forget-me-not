@@ -43,6 +43,7 @@ struct ForgetMeNotApp: App {
     @State private var icons = IconStore()
     @State private var coordinator = NudgeCoordinator()
     @State private var sounder = AlertSounder()
+    @State private var journal = JournalStore()
     #if DEBUG
     @State private var mcp: MCPServer?   // dev-only: local server is compiled out of Release
     #endif
@@ -61,6 +62,7 @@ struct ForgetMeNotApp: App {
                 .environment(icons)
                 .environment(coordinator)
                 .environment(sounder)
+                .environment(journal)
                 .task {
                     wireIcons()         // persist generated icons onto tasks (so they sync)
                     #if DEBUG
@@ -70,6 +72,7 @@ struct ForgetMeNotApp: App {
                     healIconsOnce()     // drop pre-downscale oversized icons that jammed sync
                     refreshIconStyleOnce()  // re-render existing icons in the new gold-ink look
                     await scheduler.requestAuthorization()
+                    await journal.load()   // also finishes notes left half-written
                     await scheduler.sync(store.sortedActive, characterURL: { iconURL(for: $0) })
                 }
         }

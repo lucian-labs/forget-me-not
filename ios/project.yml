@@ -45,6 +45,15 @@ targets:
         LSApplicationCategoryType: public.app-category.productivity
         ITSAppUsesNonExemptEncryption: false
         UILaunchScreen: {}
+        # Voice journal: record a note, write it down on-device.
+        NSMicrophoneUsageDescription: Forget Me Not records the voice notes you make for your journal.
+        NSSpeechRecognitionUsageDescription: Forget Me Not turns your voice notes into text so you can read and search them. If your device can't do this by itself, the recording is sent to Apple to be written down.
+        # Journal files show up in iCloud Drive / Finder under "Forget Me Not".
+        NSUbiquitousContainers:
+          iCloud.com.lucianlabs.forgetmenot:
+            NSUbiquitousContainerIsDocumentScopePublic: true
+            NSUbiquitousContainerName: Forget Me Not
+            NSUbiquitousContainerSupportedFolderLevels: Any
         # Required by App Store validation. iPad lists all four (iPad multitasking
         # demands it for non-fullscreen apps); iPhone skips upside-down portrait.
         UISupportedInterfaceOrientations:

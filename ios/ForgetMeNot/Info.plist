@@ -26,6 +26,22 @@
 	<false/>
 	<key>LSApplicationCategoryType</key>
 	<string>public.app-category.productivity</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Forget Me Not records the voice notes you make for your journal.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>Forget Me Not turns your voice notes into text so you can read and search them. If your device can't do this by itself, the recording is sent to Apple to be written down.</string>
+	<key>NSUbiquitousContainers</key>
+	<dict>
+		<key>iCloud.com.lucianlabs.forgetmenot</key>
+		<dict>
+			<key>NSUbiquitousContainerIsDocumentScopePublic</key>
+			<true/>
+			<key>NSUbiquitousContainerName</key>
+			<string>Forget Me Not</string>
+			<key>NSUbiquitousContainerSupportedFolderLevels</key>
+			<string>Any</string>
+		</dict>
+	</dict>
 	<key>UIAppFonts</key>
 	<array>
 		<string>FMNBebasNeue-Regular.ttf</string>

@@ -16,9 +16,10 @@ KEY_PATH="$HOME/repos/lucian-utils/.apple-keys/AuthKey_${KEY_ID}.p8"
 xcodegen generate
 
 # Match the device by name OR model substring, then extract its UUID robustly
-# (column spacing varies; the iPhone 17 lists with model "iPhone 17").
+# (column spacing varies; the iPhone 17 lists with model "iPhone 17"). Newer devicectl
+# prints the hardware UDID (8-16 hex) instead of a UUID, so accept either.
 DEVICE_ID="$(xcrun devicectl list devices 2>/dev/null | grep -i "$DEVICE_NAME" \
-  | grep -oE '[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}' | head -1)"
+  | grep -oE '[0-9A-Fa-f]{8}-([0-9A-Fa-f]{16}|[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12})' | head -1 || true)"
 [ -n "$DEVICE_ID" ] || { echo "Device matching '$DEVICE_NAME' not found. Connect it, enable Developer Mode, trust this Mac."; exit 1; }
 
 # Build for a generic iOS device (xcodebuild's device IDs differ from devicectl's,

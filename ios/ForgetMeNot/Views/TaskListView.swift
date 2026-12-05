@@ -9,11 +9,13 @@ struct TaskListView: View {
     @Environment(IconStore.self) private var icons
     @Environment(NudgeCoordinator.self) private var coordinator
     @Environment(AlertSounder.self) private var sounder
+    @Environment(JournalStore.self) private var journal
     @State private var detailTask: TaskDTO?
     @State private var showLoops = false
     @State private var showCreate = false
     @State private var showSettings = false
     @State private var showAllTasks = false
+    @State private var showJournal = false
     @State private var now = Date()
     @State private var orderKey: [String] = []
 
@@ -31,6 +33,10 @@ struct TaskListView: View {
                 content
                 footer
             }
+        }
+        // Voice notes: tap, talk, tap. Sits over the list, bottom-right.
+        .overlay(alignment: .bottomTrailing) {
+            MicButton().padding(.trailing, 18).padding(.bottom, 26)
         }
         .preferredColorScheme(WL.isLight ? .light : .dark)
         .onReceive(ticker) { _ in
@@ -56,6 +62,9 @@ struct TaskListView: View {
         .fullScreenCover(isPresented: $showAllTasks) {
             AllTasksView().environment(store).environment(icons).environment(sounder)
         }
+        .fullScreenCover(isPresented: $showJournal) {
+            JournalView().environment(journal)
+        }
         .sheet(isPresented: $showCreate) {
             CreateTaskView().environment(store)
         }
@@ -78,6 +87,10 @@ struct TaskListView: View {
                     Image(systemName: "list.bullet").font(.system(size: 15, weight: .semibold)).foregroundStyle(WL.accent)
                 }
                 .accessibilityLabel("All tasks")
+                Button { showJournal = true } label: {
+                    Image(systemName: "book.closed").font(.system(size: 15, weight: .semibold)).foregroundStyle(WL.accent)
+                }
+                .accessibilityLabel("Journal")
                 Button { showLoops = true } label: {
                     Image(systemName: "chart.bar.xaxis").font(.system(size: 15, weight: .semibold)).foregroundStyle(WL.accent)
                 }
@@ -122,6 +135,7 @@ struct TaskListView: View {
                 }
                 .padding(.horizontal, 16)
                 .padding(.top, 10)
+                .padding(.bottom, 80)   // last card clears the mic button
                 // One tight spring drives reorders, removals, and post-swipe settling.
                 .animation(.spring(response: 0.32, dampingFraction: 0.86), value: active.map(\.id))
             }

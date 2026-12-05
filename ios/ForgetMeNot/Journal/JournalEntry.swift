@@ -20,6 +20,8 @@ struct JournalEntry: Codable, Identifiable, Sendable, Equatable {
     /// −1 (low) … 1 (good), from the on-device language tagger. A first pass only.
     var sentiment: Double?
     var status: Status = .pending
+    /// Loudness over the clip, 0…1 in ~40 steps — the little waveform on each note.
+    var waveform: [Double]?
 }
 
 /// File layout + reading/writing. Everything here is plain file work, safe off the main thread.

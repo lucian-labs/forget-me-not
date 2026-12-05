@@ -29,15 +29,27 @@ struct JournalView: View {
                     }
 
                     if journal.entries.isEmpty {
-                        Text("Tap the microphone and say what you ate or how you feel. It shows up here, written down.")
-                            .font(WL.body(13)).foregroundStyle(WL.muted)
-                            .frame(maxWidth: .infinity).padding(.vertical, 40)
+                        VStack(spacing: 14) {
+                            Image(systemName: "waveform")
+                                .font(.system(size: 34, weight: .semibold)).foregroundStyle(WL.accent)
+                                .frame(width: 84, height: 84)
+                                .background(WL.accent.opacity(0.13), in: Circle())
+                            Text("Tap the microphone and say what you ate or how you feel. It shows up here, written down.")
+                                .font(WL.body(13)).foregroundStyle(WL.muted)
+                                .multilineTextAlignment(.center)
+                        }
+                        .frame(maxWidth: .infinity).padding(.vertical, 48).padding(.horizontal, 24)
                     }
 
                     ForEach(days, id: \.day) { group in
                         VStack(alignment: .leading, spacing: 8) {
-                            Text(WL.t(group.day.formatted(.dateTime.weekday(.wide).month().day())))
-                                .font(WL.header(10, .bold)).tracking(WL.trk(2)).foregroundStyle(WL.accent)
+                            HStack(spacing: 8) {
+                                Text(WL.t(dayTitle(group.day)))
+                                    .font(WL.header(12, .bold)).tracking(WL.trk(2)).foregroundStyle(WL.accent)
+                                Rectangle().fill(WL.line.opacity(0.6)).frame(height: 1)
+                                Text("\(group.entries.count)").font(WL.mono(10)).foregroundStyle(WL.muted)
+                            }
+                            .padding(.bottom, 2)
                             ForEach(group.entries) { row($0) }
                         }
                     }
@@ -52,7 +64,7 @@ struct JournalView: View {
             }
         }
         .overlay(alignment: .bottomTrailing) {
-            MicButton().padding(.trailing, 18).padding(.bottom, 26)
+            MicButton().padding(.trailing, 10).padding(.bottom, 16)
         }
         .preferredColorScheme(WL.isLight ? .light : .dark)
         .task { await journal.load() }
@@ -69,38 +81,39 @@ struct JournalView: View {
     }
 
     private func row(_ entry: JournalEntry) -> some View {
-        HStack(alignment: .top, spacing: 12) {
-            Button { journal.togglePlay(entry) } label: {
-                Image(systemName: journal.playingId == entry.id ? "stop.fill" : "play.fill")
-                    .font(.system(size: 13, weight: .bold)).foregroundStyle(WL.accent)
-                    .frame(width: 34, height: 34)
-                    .wlPanel(fill: WL.bg, border: WL.border)
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel(journal.playingId == entry.id ? "Stop" : "Play recording")
+        let tint = kindColor(entry.kind)
+        return HStack(alignment: .top, spacing: 12) {
+            Image(systemName: kindIcon(entry.kind))
+                .font(.system(size: 14, weight: .bold)).foregroundStyle(tint)
+                .frame(width: 36, height: 36)
+                .background(tint.opacity(0.16), in: Circle())
+                .accessibilityHidden(true)
 
-            VStack(alignment: .leading, spacing: 6) {
+            VStack(alignment: .leading, spacing: 10) {
                 HStack(spacing: 8) {
                     Text(entry.createdAt.formatted(date: .omitted, time: .shortened))
-                        .font(WL.mono(11, .bold)).foregroundStyle(WL.text)
-                    Text(WL.t(entry.kind)).font(WL.body(9, .bold)).tracking(WL.trk(1))
-                        .foregroundStyle(kindColor(entry.kind))
+                        .font(WL.mono(12, .bold)).foregroundStyle(WL.text)
+                    Text(WL.t(entry.kind)).font(WL.body(10, .bold)).tracking(WL.trk(1)).foregroundStyle(tint)
                     Spacer(minLength: 4)
-                    Text(MicButton.clock(entry.durationSeconds)).font(WL.mono(10)).foregroundStyle(WL.muted)
+                    if let mood = entry.sentiment, entry.status == .done {
+                        Circle().fill(moodColor(mood)).frame(width: 8, height: 8)
+                            .accessibilityLabel(mood > 0.25 ? "Sounds good" : mood < -0.25 ? "Sounds low" : "Sounds okay")
+                    }
                 }
                 words(entry)
+                player(entry, tint: tint)
                 if !entry.tags.isEmpty {
                     FlowLayout(spacing: 6) {
                         ForEach(entry.tags, id: \.self) { tag in
-                            Text(tag).font(WL.body(10, .bold)).foregroundStyle(WL.muted)
-                                .padding(.horizontal, 7).padding(.vertical, 3)
-                                .wlStroke(WL.border)
+                            Text(tag).font(WL.body(11, .bold)).foregroundStyle(tint)
+                                .padding(.horizontal, 9).padding(.vertical, 4)
+                                .background(tint.opacity(0.13), in: Capsule())
                         }
                     }
                 }
             }
         }
-        .padding(12)
+        .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
         .wlPanel(fill: WL.surface, border: WL.border)
         .contextMenu {
@@ -115,6 +128,55 @@ struct JournalView: View {
         }
     }
 
+    /// Play button + the note's waveform, which fills in as it plays.
+    private func player(_ entry: JournalEntry, tint: Color) -> some View {
+        let playing = journal.playingId == entry.id
+        let levels = entry.waveform.flatMap { $0.isEmpty ? nil : $0 } ?? Array(repeating: 0.22, count: 40)
+        return Button { journal.togglePlay(entry) } label: {
+            HStack(spacing: 10) {
+                Image(systemName: playing ? "stop.fill" : "play.fill")
+                    .font(.system(size: 11, weight: .bold)).foregroundStyle(WL.bg)
+                    .frame(width: 28, height: 28)
+                    .background(WL.accent, in: Circle())
+                TimelineView(.animation(minimumInterval: 1.0 / 30, paused: !playing)) { context in
+                    WaveformBars(levels: levels,
+                                 progress: playing ? played(at: context.date) : 0,
+                                 color: WL.accent, dim: WL.muted.opacity(0.45),
+                                 barWidth: 2.5, spacing: 2, height: 24)
+                }
+                Spacer(minLength: 4)
+                Text(MicButton.clock(entry.durationSeconds)).font(WL.mono(10)).foregroundStyle(WL.muted)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(playing ? "Stop" : "Play recording")
+    }
+
+    private func played(at date: Date) -> Double {
+        guard let start = journal.playStarted, journal.playDuration > 0 else { return 0 }
+        return min(1, date.timeIntervalSince(start) / journal.playDuration)
+    }
+
+    private func kindIcon(_ kind: String) -> String {
+        switch kind {
+        case "food": "fork.knife"
+        case "feeling": "heart.fill"
+        default: "text.quote"
+        }
+    }
+
+    private func moodColor(_ mood: Double) -> Color {
+        mood > 0.25 ? WL.green : mood < -0.25 ? WL.red : WL.gold
+    }
+
+    private func dayTitle(_ day: Date) -> String {
+        let cal = Calendar.current
+        if cal.isDateInToday(day) { return "Today" }
+        if cal.isDateInYesterday(day) { return "Yesterday" }
+        return day.formatted(.dateTime.weekday(.wide).month().day())
+    }
+
     @ViewBuilder private func words(_ entry: JournalEntry) -> some View {
         if journal.isWorking(entry.id) || entry.status == .pending {
             Text("Writing it down…").font(WL.body(13)).foregroundStyle(WL.muted)
@@ -125,7 +187,7 @@ struct JournalView: View {
                     .font(WL.body(12, .bold)).foregroundStyle(WL.accent).buttonStyle(.plain)
             }
         } else {
-            Text(entry.transcript).font(WL.body(14)).foregroundStyle(WL.text)
+            Text(entry.transcript).font(WL.body(15)).foregroundStyle(WL.text).lineSpacing(3)
                 .fixedSize(horizontal: false, vertical: true)
                 .textSelection(.enabled)
         }

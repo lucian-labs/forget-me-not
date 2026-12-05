@@ -10,6 +10,10 @@ final class JournalStore {
     private(set) var isRecording = false
     private(set) var recordingSince: Date?
     private(set) var playingId: String?
+    private(set) var playStarted: Date?
+    private(set) var playDuration: Double = 0
+    /// Live loudness while recording (0…1, most recent last) for the moving bars.
+    private(set) var levels: [Float] = []
     /// Short line shown beside the mic ("Saved", "Turn on the microphone…"). Clears itself.
     private(set) var notice: String?
     /// True when notes are landing in iCloud Drive rather than only on this device.
@@ -22,6 +26,8 @@ final class JournalStore {
     private var working = Set<String>()
     private var noticeTask: Task<Void, Never>?
     private var playTask: Task<Void, Never>?
+    private var meterTask: Task<Void, Never>?
+    private var allLevels: [Float] = []
 
     func isWorking(_ id: String) -> Bool { working.contains(id) }
 
@@ -77,7 +83,13 @@ final class JournalStore {
             AVEncoderBitRateKey: 64_000,
             AVEncoderAudioQualityKey: AVAudioQuality.high.rawValue,
         ]
-        guard let rec = try? AVAudioRecorder(url: tmp, settings: settings), rec.record() else {
+        guard let rec = try? AVAudioRecorder(url: tmp, settings: settings) else {
+            restorePlaybackSession()
+            say("Couldn't start recording. Try again.", for: 4)
+            return
+        }
+        rec.isMeteringEnabled = true
+        guard rec.record() else {
             restorePlaybackSession()
             say("Couldn't start recording. Try again.", for: 4)
             return
@@ -87,6 +99,30 @@ final class JournalStore {
         recordingSince = Date()
         isRecording = true
         notice = nil
+        allLevels = []
+        levels = []
+        meterTask = Task { [weak self] in
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .milliseconds(60))
+                guard let self, let rec = self.recorder else { return }
+                rec.updateMeters()
+                // −50 dB (quiet room) … 0 dB (loud) → 0 … 1
+                let level = max(0, min(1, (rec.averagePower(forChannel: 0) + 50) / 50))
+                self.allLevels.append(level)
+                self.levels = Array(self.allLevels.suffix(24))
+            }
+        }
+    }
+
+    /// Squash the whole recording's loudness into a fixed number of bars.
+    private static func bars(_ samples: [Float], count: Int = 40) -> [Double] {
+        guard !samples.isEmpty else { return [] }
+        return (0..<count).map { i in
+            let lo = i * samples.count / count
+            let hi = max(lo + 1, (i + 1) * samples.count / count)
+            let peak = samples[lo..<min(hi, samples.count)].max() ?? 0
+            return (Double(peak) * 100).rounded() / 100
+        }
     }
 
     private func stopRecording() {
@@ -94,6 +130,11 @@ final class JournalStore {
         let duration = rec.currentTime
         let tmp = rec.url
         rec.stop()
+        meterTask?.cancel()
+        meterTask = nil
+        let waveform = Self.bars(allLevels)
+        allLevels = []
+        levels = []
         recorder = nil
         recordingId = nil
         recordingSince = nil
@@ -105,11 +146,12 @@ final class JournalStore {
             say("Too short. Tap, talk, then tap again.", for: 4)
             return
         }
-        let entry = JournalEntry(id: id, createdAt: since, audio: "\(id).m4a", durationSeconds: duration)
+        var entry = JournalEntry(id: id, createdAt: since, audio: "\(id).m4a", durationSeconds: duration)
+        entry.waveform = waveform
         entries.insert(entry, at: 0)
         working.insert(id)
         say("Saved. Writing it down…", for: 4)
-        Task {
+        Task { [entry] in
             let root = await resolveRoot()
             let saved = await Task.detached {
                 (try? JournalFiles.adopt(recording: tmp, entry: entry, root: root)) != nil
@@ -183,6 +225,8 @@ final class JournalStore {
         p.play()
         player = p
         playingId = entry.id
+        playStarted = Date()
+        playDuration = p.duration
         let length = p.duration
         playTask = Task { [weak self] in
             try? await Task.sleep(for: .seconds(length + 0.2))
@@ -197,6 +241,7 @@ final class JournalStore {
         player?.stop()
         player = nil
         playingId = nil
+        playStarted = nil
     }
 
     // MARK: - notices

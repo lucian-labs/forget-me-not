@@ -36,7 +36,7 @@ struct TaskListView: View {
         }
         // Voice notes: tap, talk, tap. Sits over the list, bottom-right.
         .overlay(alignment: .bottomTrailing) {
-            MicButton().padding(.trailing, 18).padding(.bottom, 26)
+            MicButton().padding(.trailing, 10).padding(.bottom, 16)
         }
         .preferredColorScheme(WL.isLight ? .light : .dark)
         .onReceive(ticker) { _ in

@@ -10,3 +10,7 @@ ios/**/*.xcuserstate
 ios/**/xcuserdata/
 ios/build-rel/
 ios/dist/
+
+# Public repo: the work queue and context log stay local
+handoff.jsonl
+log.jsonl
